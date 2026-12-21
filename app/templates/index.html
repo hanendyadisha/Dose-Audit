@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Pilih Rumah Sakit{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  {% for label, nilai in [("Rumah sakit", statistik.rs), ("RS sudah input pesawat", statistik.rs_terisi),
+                           ("Pesawat terdaftar", statistik.pesawat), ("Sesi uji akurasi tegangan", statistik.uji)] %}
+  <div class="col-6 col-md-3"><div class="card stat"><div class="card-body">
+    <div class="text-muted small">{{ label }}</div><div class="fs-3 fw-semibold">{{ nilai }}</div>
+  </div></div></div>
+  {% endfor %}
+</div>
+
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <h1 class="h4 mb-0 me-auto">Langkah 1 · Pilih rumah sakit</h1>
+  <input id="cari" class="form-control" style="max-width:320px" placeholder="Cari kode, nama, atau kota…">
+</div>
+
+<div class="table-responsive">
+<table class="table table-hover align-middle bg-white" id="tabel-rs">
+  <thead class="table-light"><tr><th>Kode</th><th>Nama rumah sakit</th><th>Kota</th><th>Tipe</th>
+    <th class="text-end">Pesawat</th><th></th></tr></thead>
+  <tbody>
+  {% for r in daftar %}
+    <tr>
+      <td class="font-monospace">{{ r.kode }}</td>
+      <td>{{ r.nama }}</td><td>{{ r.kota or '-' }}</td><td>{{ r.tipe or '-' }}</td>
+      <td class="text-end">{{ jml_pesawat.get(r.id, 0) }}</td>
+      <td class="text-end"><a class="btn btn-sm btn-primary" href="{{ url_for('main.rs_detail', rs_id=r.id) }}">Pilih</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('cari').addEventListener('input', e => {
+  const q = e.target.value.toLowerCase();
+  document.querySelectorAll('#tabel-rs tbody tr').forEach(tr => {
+    tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ rs.kode }}{% endblock %}
+{% block content %}
+<nav class="small mb-2"><a href="{{ url_for('main.index') }}">Rumah sakit</a> / {{ rs.kode }}</nav>
+<h1 class="h4">{{ rs.nama }} <span class="text-muted fs-6 font-monospace">{{ rs.kode }}</span></h1>
+<p class="text-muted">{{ rs.kota or '' }}{% if rs.tipe %} · Tipe {{ rs.tipe }}{% endif %}</p>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h6">Langkah 2 · Unduh form Excel</h2>
+    <p class="small text-muted mb-3">Form sudah terisi kode RS ini dan daftar pesawat yang terdaftar. Isi sheet
+      <b>Pesawat</b> dan <b>Akurasi_Tegangan</b>.</p>
+    <a class="btn btn-outline-primary" href="{{ url_for('main.unduh_form_rs', rs_id=rs.id) }}">Unduh Form_DRL_{{ rs.kode }}.xlsx</a>
+  </div></div></div>
+  <div class="col-md-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h6">Langkah 3 · Unggah form yang sudah diisi</h2>
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('main.upload_rs', rs_id=rs.id) }}" class="d-flex gap-2">
+      <input type="file" name="file" accept=".xlsx" class="form-control" required>
+      <button class="btn btn-primary">Unggah</button>
+    </form>
+    <p class="small text-muted mt-2 mb-0">Form divalidasi dulu. Bila ada kesalahan, tidak ada data yang tersimpan.</p>
+  </div></div></div>
+</div>
+
+<h2 class="h5">Pesawat sinar-X</h2>
+{% if rs.pesawat %}
+<div class="table-responsive">
+<table class="table align-middle bg-white">
+  <thead class="table-light"><tr><th>Kode</th><th>Jenis</th><th>Merek / Model</th><th>Ruangan</th><th>Status</th>
+    <th>Uji akurasi kV terakhir</th><th class="text-end">Deviasi maks</th><th></th></tr></thead>
+  <tbody>
+  {% for p in rs.pesawat %}{% set u = p.uji_terakhir %}
+    <tr>
+      <td class="font-monospace">{{ p.kode }}</td><td>{{ p.jenis }}</td>
+      <td>{{ p.merek }} {{ p.model or '' }}</td><td>{{ p.ruangan or '-' }}</td><td>{{ p.status }}</td>
+      <td>{{ u.tanggal|tgl if u else 'belum ada' }}</td>
+      <td class="text-end">
+        {% if u %}{{ u.deviasi_maks|angka(1) }}%
+          {% if u.lolos(batas) %}<span class="badge text-bg-success">Lolos</span>
+          {% else %}<span class="badge text-bg-danger">Tidak lolos</span>{% endif %}
+        {% else %}-{% endif %}
+      </td>
+      <td class="text-end text-nowrap">
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('main.pesawat_detail', pesawat_id=p.id) }}">Detail</a>
+        {% if u %}<a class="btn btn-sm btn-primary" href="{{ url_for('main.kalkulator', rs_id=rs.id, pesawat_id=p.id) }}">Kalkulator</a>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="alert alert-light border">Belum ada pesawat. Unduh form, isi sheet Pesawat, lalu unggah kembali.</div>
+{% endif %}
+
+<h2 class="h6 mt-4">Riwayat unggahan terakhir <a class="small fw-normal" href="{{ url_for('main.riwayat', rs_id=rs.id) }}">lihat semua</a></h2>
+<ul class="small list-unstyled">
+{% for r in riwayat %}
+  <li>{{ r.waktu.strftime('%d/%m/%Y %H:%M') }} UTC · {{ r.nama_file }} · {{ r.pengisi or '-' }} ·
+    <span class="badge {{ 'text-bg-success' if r.status == 'BERHASIL' else 'text-bg-danger' }}">{{ r.status }}</span></li>
+{% else %}<li class="text-muted">Belum ada.</li>{% endfor %}
+</ul>
+{% endblock %}

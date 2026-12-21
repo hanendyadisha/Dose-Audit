@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Riwayat {{ rs.kode }}{% endblock %}
+{% block content %}
+<nav class="small mb-2"><a href="{{ url_for('main.index') }}">Rumah sakit</a> /
+  <a href="{{ url_for('main.rs_detail', rs_id=rs.id) }}">{{ rs.kode }}</a> / riwayat</nav>
+<h1 class="h5">Riwayat unggahan {{ rs.nama }}</h1>
+<table class="table table-sm bg-white small">
+  <thead class="table-light"><tr><th>Waktu (UTC)</th><th>File</th><th>Pengisi</th><th>Status</th><th>Rincian</th></tr></thead>
+  <tbody>
+  {% for d in data %}
+  <tr><td class="text-nowrap">{{ d.waktu.strftime('%d/%m/%Y %H:%M') }}</td><td>{{ d.nama_file }}</td><td>{{ d.pengisi or '-' }}</td>
+    <td>{{ d.status }}</td>
+    <td>{% if d.detail.errors %}<ul class="mb-0">{% for e in d.detail.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+        {% else %}pesawat baru {{ d.detail.pesawat_baru }}, diperbarui {{ d.detail.pesawat_diperbarui }},
+        uji baru {{ d.detail.uji_baru }}, diganti {{ d.detail.uji_diganti }}, titik {{ d.detail.titik }}{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5" class="text-muted">Belum ada.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

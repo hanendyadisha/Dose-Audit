@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}{{ p.kode }}{% endblock %}
+{% block content %}
+<nav class="small mb-2"><a href="{{ url_for('main.index') }}">Rumah sakit</a> /
+  <a href="{{ url_for('main.rs_detail', rs_id=p.rs.id) }}">{{ p.rs.kode }}</a> / {{ p.kode }}</nav>
+<h1 class="h4">{{ p.kode }} <span class="fs-6 text-muted">{{ p.jenis }}</span></h1>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body small">
+    <h2 class="h6">Identitas pesawat</h2>
+    <dl class="row mb-0">
+      <dt class="col-6">Merek / model</dt><dd class="col-6">{{ p.merek }} {{ p.model or '' }}</dd>
+      <dt class="col-6">No. seri tabung</dt><dd class="col-6">{{ p.no_seri_tabung or '-' }}</dd>
+      <dt class="col-6">Tahun pembuatan</dt><dd class="col-6">{{ p.tahun_pembuatan or '-' }}</dd>
+      <dt class="col-6">Ruangan</dt><dd class="col-6">{{ p.ruangan or '-' }}</dd>
+      <dt class="col-6">No. izin</dt><dd class="col-6">{{ p.no_izin or '-' }}</dd>
+      <dt class="col-6">Uji kesesuaian</dt><dd class="col-6">{{ p.tgl_uji_kesesuaian|tgl }}</dd>
+      <dt class="col-6">Filtrasi total</dt><dd class="col-6">{{ p.filtrasi_total_mmal|angka(1) }} mmAl</dd>
+      <dt class="col-6">Status</dt><dd class="col-6">{{ p.status }}</dd>
+    </dl>
+  </div></div></div>
+  <div class="col-lg-8"><div class="card h-100"><div class="card-body">
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+      <h2 class="h6 mb-0 me-auto">Uji akurasi tegangan</h2>
+      {% if p.uji %}
+      <form method="get" class="d-flex gap-2">
+        <select name="uji" class="form-select form-select-sm" onchange="this.form.submit()">
+          {% for u in p.uji %}<option value="{{ u.id }}" {{ 'selected' if uji and u.id == uji.id }}>{{ u.tanggal|tgl }}</option>{% endfor %}
+        </select>
+      </form>
+      <a class="btn btn-sm btn-primary" href="{{ url_for('main.kalkulator', rs_id=p.rs_id, pesawat_id=p.id, uji_id=uji.id) }}">Buka kalkulator</a>
+      {% endif %}
+    </div>
+    {% if uji %}
+      <p class="small text-muted mb-2">Alat ukur: {{ uji.alat_ukur or '-' }} · {{ uji.titik|length }} titik ukur ·
+        Deviasi maks <b>{{ uji.deviasi_maks|angka(1) }}%</b>
+        {% if uji.lolos(batas) %}<span class="badge text-bg-success">Lolos (≤ {{ batas|angka(0) }}%)</span>
+        {% else %}<span class="badge text-bg-danger">Tidak lolos (> {{ batas|angka(0) }}%)</span>{% endif %}</p>
+      <div class="table-responsive">
+      <table class="table table-sm small mb-0">
+        <thead class="table-light"><tr><th>kV set</th><th>kV ukur</th><th>Deviasi</th><th>mAs</th><th>FDD (cm)</th>
+          <th>Dosis (µGy)</th><th>Output (µGy/mAs @100 cm)</th><th>HVL</th></tr></thead>
+        <tbody>
+        {% for t in uji.titik %}
+          <tr class="{{ 'table-danger' if t.deviasi > batas }}">
+            <td>{{ t.kv_set|angka(1) }}</td><td>{{ t.kv_ukur|angka(1) }}</td><td>{{ t.deviasi|angka(1) }}%</td>
+            <td>{{ t.mas|angka(1) }}</td><td>{{ t.fdd_cm|angka(0) }}</td><td>{{ t.dosis_ugy|angka(1) }}</td>
+            <td>{{ t.output_100|angka(2) }}</td><td>{{ t.hvl_mmal|angka(2) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    {% else %}
+      <p class="text-muted mb-0">Belum ada data uji. Isi sheet Akurasi_Tegangan pada form Excel RS ini.</p>
+    {% endif %}
+  </div></div></div>
+</div>
+
+{% if galat %}<div class="alert alert-warning">{{ galat }}</div>{% endif %}
+{% if model %}
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card"><div class="card-body">
+    <h2 class="h6">kV ukur terhadap kV set</h2>
+    <div class="chart-box"><canvas id="grafikKv"></canvas></div>
+    <p class="small text-muted mt-2 mb-0">Regresi: kV aktual = {{ model.terkoreksi.fit_kv.slope|angka(4) }} × kV set
+      {{ '+' if model.terkoreksi.fit_kv.intercept >= 0 else '−' }} {{ (model.terkoreksi.fit_kv.intercept|abs)|angka(3) }}
+      (R² = {{ model.terkoreksi.fit_kv.r2|angka(4) }})</p>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-body">
+    <h2 class="h6">Output tabung terhadap kV aktual</h2>
+    <div class="chart-box"><canvas id="grafikOut"></canvas></div>
+    <p class="small text-muted mt-2 mb-0">Fit: output (µGy/mAs @100 cm) = {{ model.terkoreksi.fit_output.a|angka(5) }} ×
+      kV<sup>{{ model.terkoreksi.fit_output.b|angka(4) }}</sup> (R² = {{ model.terkoreksi.fit_output.r2|angka(4) }}).
+      Fit terhadap kV set: {{ model.nominal.fit_output.a|angka(5) }} × kV<sup>{{ model.nominal.fit_output.b|angka(4) }}</sup>.</p>
+  </div></div></div>
+</div>
+{% endif %}
+
+{% if uji %}
+<form method="post" action="{{ url_for('main.hapus_uji', uji_id=uji.id) }}" class="mt-3"
+      onsubmit="return confirm('Hapus data uji tanggal {{ uji.tanggal|tgl }}? Tindakan ini tidak bisa dibatalkan.')">
+  <button class="btn btn-sm btn-outline-danger">Hapus sesi uji ini</button>
+</form>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if grafik %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const g = {{ grafik|tojson }};
+const sumbu = (x, y) => ({ x: { type: 'linear', title: { display: true, text: x } },
+                           y: { title: { display: true, text: y } } });
+new Chart(document.getElementById('grafikKv'), {
+  type: 'scatter',
+  data: { datasets: [
+    { label: 'Titik ukur', data: g.kv, backgroundColor: '#1f4e78', pointRadius: 5 },
+    { label: 'Ideal (kV ukur = kV set)', data: g.garis_ideal, type: 'line', borderColor: '#9aa5b1',
+      borderDash: [5, 4], pointRadius: 0 } ] },
+  options: { maintainAspectRatio: false, scales: sumbu('kV set', 'kV ukur') }
+});
+new Chart(document.getElementById('grafikOut'), {
+  type: 'scatter',
+  data: { datasets: [
+    { label: 'Output terukur', data: g.output, backgroundColor: '#1f4e78', pointRadius: 5 },
+    { label: 'Fit a·kV^b', data: g.kurva, type: 'line', borderColor: '#c0504d', pointRadius: 0, borderWidth: 2 } ] },
+  options: { maintainAspectRatio: false, scales: sumbu('kV aktual', 'µGy/mAs @100 cm') }
+});
+</script>
+{% endif %}
+{% endblock %}

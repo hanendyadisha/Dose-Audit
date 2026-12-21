@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Kalkulator INAK/ESAK{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Kalkulator INAK dan ESAK</h1>
+<form method="get" class="card mb-3"><div class="card-body">
+  <div class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label small">Rumah sakit</label>
+      <select name="rs_id" class="form-select" onchange="this.form.pesawat_id.value='';this.form.uji_id.value='';this.form.submit()">
+        <option value="">Pilih rumah sakit…</option>
+        {% for r in daftar_rs %}<option value="{{ r.id }}" {{ 'selected' if rs and r.id == rs.id }}>{{ r.kode }} · {{ r.nama }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small">Pesawat</label>
+      <select name="pesawat_id" class="form-select" onchange="this.form.uji_id.value='';this.form.submit()" {{ 'disabled' if not rs }}>
+        <option value="">Pilih pesawat…</option>
+        {% if rs %}{% for p in rs.pesawat %}
+          <option value="{{ p.id }}" {{ 'selected' if pesawat and p.id == pesawat.id }} {{ 'disabled' if not p.uji }}>
+            {{ p.kode }} · {{ p.jenis }}{{ ' (belum ada uji)' if not p.uji }}</option>
+        {% endfor %}{% endif %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small">Data akurasi tegangan (tanggal uji)</label>
+      <select name="uji_id" class="form-select" onchange="this.form.submit()" {{ 'disabled' if not pesawat }}>
+        {% if pesawat %}{% for u in pesawat.uji %}
+          <option value="{{ u.id }}" {{ 'selected' if uji and u.id == uji.id }}>{{ u.tanggal|tgl }} · deviasi maks {{ u.deviasi_maks|angka(1) }}%</option>
+        {% endfor %}{% endif %}
+      </select>
+    </div>
+  </div>
+  {% if uji %}
+  <hr>
+  <div class="row g-3">
+    <div class="col-6 col-md-2"><label class="form-label small">kV (set di panel)</label>
+      <input name="kv" class="form-control" inputmode="decimal" value="{{ inp.kv if inp.kv is not none }}" required></div>
+    <div class="col-6 col-md-2"><label class="form-label small">mAs</label>
+      <input name="mas" class="form-control" inputmode="decimal" value="{{ inp.mas if inp.mas is not none }}" required></div>
+    <div class="col-6 col-md-2"><label class="form-label small">FFD (cm)</label>
+      <input name="ffd" class="form-control" inputmode="decimal" value="{{ inp.ffd }}"></div>
+    <div class="col-6 col-md-2"><label class="form-label small">Tebal pasien (cm)</label>
+      <input name="tebal" class="form-control" inputmode="decimal" value="{{ inp.tebal }}"></div>
+    <div class="col-6 col-md-2"><label class="form-label small">BSF</label>
+      <input name="bsf" class="form-control" inputmode="decimal" value="{{ inp.bsf }}"></div>
+    <div class="col-6 col-md-2"><label class="form-label small">Basis kV</label>
+      <select name="mode" class="form-select">
+        <option value="terkoreksi" {{ 'selected' if inp.mode == 'terkoreksi' }}>Terkoreksi</option>
+        <option value="nominal" {{ 'selected' if inp.mode == 'nominal' }}>Nominal</option>
+      </select></div>
+  </div>
+  <button class="btn btn-primary mt-3">Hitung</button>
+  {% if uji.lolos(batas) is false %}
+    <div class="alert alert-warning small mt-3 mb-0">Pesawat ini <b>tidak lolos</b> uji akurasi tegangan
+      (deviasi maks {{ uji.deviasi_maks|angka(1) }}%). Mode terkoreksi tetap menghitung dengan kV aktual, tetapi
+      pesawat perlu ditindaklanjuti.</div>
+  {% endif %}
+  {% endif %}
+</div></form>
+
+{% if galat %}<div class="alert alert-danger">{{ galat }}</div>{% endif %}
+{% if hasil %}
+<div class="row g-3">
+  <div class="col-md-6"><div class="card border-primary"><div class="card-body">
+    <div class="text-muted small">INAK (Incident Air Kerma)</div>
+    <div class="hasil-angka">{{ hasil.inak_mgy|angka(3) }} mGy</div>
+  </div></div></div>
+  <div class="col-md-6"><div class="card border-primary"><div class="card-body">
+    <div class="text-muted small">ESAK (Entrance Surface Air Kerma)</div>
+    <div class="hasil-angka">{{ hasil.esak_mgy|angka(3) }} mGy</div>
+  </div></div></div>
+</div>
+<div class="card mt-3"><div class="card-body small">
+  <h2 class="h6">Rincian perhitungan</h2>
+  <table class="table table-sm mb-2">
+    <tr><td>kV set → kV efektif</td><td>{{ hasil.kv_set|angka(1) }} → {{ hasil.kv_efektif|angka(2) }} kV</td></tr>
+    <tr><td>Output tabung @100 cm</td><td>{{ hasil.output_ugy_per_mas|angka(3) }} µGy/mAs</td></tr>
+    <tr><td>FSD = FFD − tebal pasien</td><td>{{ hasil.ffd_cm|angka(1) }} − {{ hasil.tebal_pasien_cm|angka(1) }} = {{ hasil.fsd_cm|angka(1) }} cm</td></tr>
+    <tr><td>INAK = output × mAs × (100/FSD)²</td><td>{{ hasil.output_ugy_per_mas|angka(3) }} × {{ hasil.mas|angka(2) }} × (100/{{ hasil.fsd_cm|angka(1) }})² = {{ hasil.inak_ugy|angka(1) }} µGy</td></tr>
+    <tr><td>ESAK = INAK × BSF</td><td>{{ hasil.inak_mgy|angka(3) }} × {{ hasil.bsf|angka(2) }} = {{ hasil.esak_mgy|angka(3) }} mGy</td></tr>
+  </table>
+  {% for w in hasil.peringatan %}<div class="alert alert-warning py-1 px-2 mb-1">{{ w }}</div>{% endfor %}
+</div></div>
+{% endif %}
+{% endblock %}

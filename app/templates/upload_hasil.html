@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Hasil unggah{% endblock %}
+{% block content %}
+<nav class="small mb-2"><a href="{{ url_for('main.index') }}">Rumah sakit</a> /
+  <a href="{{ url_for('main.rs_detail', rs_id=rs.id) }}">{{ rs.kode }}</a> / hasil unggah</nav>
+{% if r.errors %}
+  <div class="alert alert-danger">
+    <h1 class="h5">Form ditolak, tidak ada data yang disimpan</h1>
+    <p class="mb-2">Perbaiki kesalahan berikut pada file Excel, lalu unggah ulang:</p>
+    <ul class="mb-0">{% for e in r.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  </div>
+{% else %}
+  <div class="alert alert-success">
+    <h1 class="h5">Data berhasil disimpan</h1>
+    Pesawat baru: <b>{{ r.pesawat_baru }}</b> · diperbarui: <b>{{ r.pesawat_diperbarui }}</b> ·
+    sesi uji baru: <b>{{ r.uji_baru }}</b> · diganti: <b>{{ r.uji_diganti }}</b> · titik ukur: <b>{{ r.titik }}</b>
+  </div>
+{% endif %}
+{% if r.warnings %}
+  <div class="alert alert-warning"><b>Catatan</b>
+    <ul class="mb-0">{% for w in r.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>
+{% endif %}
+<a class="btn btn-primary" href="{{ url_for('main.rs_detail', rs_id=rs.id) }}">Kembali ke {{ rs.kode }}</a>
+{% endblock %}
