@@ -6,6 +6,8 @@ from openpyxl import load_workbook
 from app.excel_form import BARIS_DATA
 from app.models import Pesawat, RumahSakit, UjiAkurasiTegangan
 
+from .conftest import csrf
+
 
 def _isi_form(client, rs_id, titik=None, kode_rs=None, jenis="Radiografi Umum Terpasang Tetap"):
     wb = load_workbook(io.BytesIO(client.get(f"/rs/{rs_id}/form.xlsx").data))
@@ -47,7 +49,7 @@ def test_template_berisi_sheet_dan_kode_rs(client, app):
 
 def test_alur_upload_dan_kalkulator(client, app):
     rs_id = _rs(app)
-    resp = client.post(f"/rs/{rs_id}/upload", data={"file": (_isi_form(client, rs_id), "form.xlsx")},
+    resp = client.post(f"/rs/{rs_id}/upload", data={"csrf_token": csrf(client), "file": (_isi_form(client, rs_id), "form.xlsx")},
                        content_type="multipart/form-data")
     assert resp.status_code == 200 and "berhasil disimpan" in resp.get_data(as_text=True)
     with app.app_context():
@@ -61,7 +63,7 @@ def test_alur_upload_dan_kalkulator(client, app):
     assert j["esak_mgy"] > j["inak_mgy"] > 0
 
     # unggah ulang tanggal sama -> data uji diganti, bukan dobel
-    client.post(f"/rs/{rs_id}/upload", data={"file": (_isi_form(client, rs_id), "form.xlsx")},
+    client.post(f"/rs/{rs_id}/upload", data={"csrf_token": csrf(client), "file": (_isi_form(client, rs_id), "form.xlsx")},
                 content_type="multipart/form-data")
     with app.app_context():
         assert UjiAkurasiTegangan.query.count() == 1
@@ -70,7 +72,7 @@ def test_alur_upload_dan_kalkulator(client, app):
 def test_form_salah_ditolak_tanpa_menyimpan(client, app):
     rs_id = _rs(app)
     buruk = _isi_form(client, rs_id, titik=[(70, 71, 455), (70, 71, -5)], jenis="Sinar Ajaib")
-    teks = client.post(f"/rs/{rs_id}/upload", data={"file": (buruk, "f.xlsx")},
+    teks = client.post(f"/rs/{rs_id}/upload", data={"csrf_token": csrf(client), "file": (buruk, "f.xlsx")},
                        content_type="multipart/form-data").get_data(as_text=True)
     assert "ditolak" in teks and "Jenis Pesawat" in teks and "harus lebih dari 0" in teks
     with app.app_context():
@@ -80,6 +82,6 @@ def test_form_salah_ditolak_tanpa_menyimpan(client, app):
 def test_kode_rs_berbeda_ditolak(client, app):
     rs_id = _rs(app)
     f = _isi_form(client, rs_id, kode_rs="RS-002")
-    teks = client.post(f"/rs/{rs_id}/upload", data={"file": (f, "f.xlsx")},
+    teks = client.post(f"/rs/{rs_id}/upload", data={"csrf_token": csrf(client), "file": (f, "f.xlsx")},
                        content_type="multipart/form-data").get_data(as_text=True)
     assert "RS-002" in teks and "ditolak" in teks

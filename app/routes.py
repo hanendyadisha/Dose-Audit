@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import json
 
-from flask import (Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request,
+from flask import (Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template, request,
                    send_file, url_for)
 from sqlalchemy import func
 
 from . import kalkulasi as k
+from .auth import cek_akses_rs
 from .excel_form import baca_form, buat_template
 from .layanan import impor_hasil, pesawat_ke_dict
 from .models import (JENIS_PESAWAT, Pesawat, RiwayatUpload, RumahSakit, TitikUkur, UjiAkurasiTegangan,
@@ -24,8 +25,16 @@ def _daftar_rs():
 
 
 # ---------------------------------------------------------------- beranda
+@bp.route("/sehat")
+def sehat():
+    """Health check untuk layanan hosting."""
+    return {"status": "ok"}
+
+
 @bp.route("/")
 def index():
+    if not g.user.is_admin:
+        return redirect(url_for("main.rs_detail", rs_id=g.user.rs_id))
     q = RumahSakit.query.order_by(RumahSakit.kode).all()
     jml_pesawat = dict(db.session.query(Pesawat.rs_id, func.count(Pesawat.id)).group_by(Pesawat.rs_id).all())
     statistik = dict(
@@ -40,6 +49,7 @@ def index():
 # ---------------------------------------------------------------- rumah sakit
 @bp.route("/rs/<int:rs_id>")
 def rs_detail(rs_id):
+    cek_akses_rs(rs_id)
     rs = db.get_or_404(RumahSakit, rs_id)
     riwayat = RiwayatUpload.query.filter_by(rs_id=rs.id).order_by(RiwayatUpload.waktu.desc()).limit(10).all()
     return render_template("rs_detail.html", rs=rs, riwayat=riwayat, batas=_batas())
@@ -47,6 +57,7 @@ def rs_detail(rs_id):
 
 @bp.route("/rs/<int:rs_id>/form.xlsx")
 def unduh_form_rs(rs_id):
+    cek_akses_rs(rs_id)
     rs = db.get_or_404(RumahSakit, rs_id)
     buf = buat_template(_daftar_rs(), JENIS_PESAWAT, rs_terpilih=rs.kode,
                         pesawat_ada=[pesawat_ke_dict(p) for p in rs.pesawat], batas_kv_persen=_batas())
@@ -63,6 +74,7 @@ def unduh_template():
 
 @bp.route("/rs/<int:rs_id>/upload", methods=["POST"])
 def upload_rs(rs_id):
+    cek_akses_rs(rs_id)
     rs = db.get_or_404(RumahSakit, rs_id)
     f = request.files.get("file")
     if not f or not f.filename:
@@ -79,6 +91,7 @@ def upload_rs(rs_id):
 
 @bp.route("/rs/<int:rs_id>/riwayat")
 def riwayat(rs_id):
+    cek_akses_rs(rs_id)
     rs = db.get_or_404(RumahSakit, rs_id)
     data = RiwayatUpload.query.filter_by(rs_id=rs.id).order_by(RiwayatUpload.waktu.desc()).all()
     for d in data:
@@ -90,6 +103,7 @@ def riwayat(rs_id):
 @bp.route("/pesawat/<int:pesawat_id>")
 def pesawat_detail(pesawat_id):
     p = db.get_or_404(Pesawat, pesawat_id)
+    cek_akses_rs(p.rs_id)
     uji_id = request.args.get("uji", type=int)
     uji = next((u for u in p.uji if u.id == uji_id), p.uji_terakhir)
     grafik, model, galat = None, None, None
@@ -115,6 +129,7 @@ def pesawat_detail(pesawat_id):
 @bp.route("/uji/<int:uji_id>/hapus", methods=["POST"])
 def hapus_uji(uji_id):
     uji = db.get_or_404(UjiAkurasiTegangan, uji_id)
+    cek_akses_rs(uji.pesawat.rs_id)
     pid = uji.pesawat_id
     db.session.delete(uji)
     db.session.commit()
@@ -135,15 +150,19 @@ def _float(nama, default=None):
 
 @bp.route("/kalkulator")
 def kalkulator():
-    daftar_rs = RumahSakit.query.order_by(RumahSakit.kode).all()
-    rs_id = request.args.get("rs_id", type=int)
+    if g.user.is_admin:
+        daftar_rs = RumahSakit.query.order_by(RumahSakit.kode).all()
+        rs_id = request.args.get("rs_id", type=int)
+    else:
+        daftar_rs = [g.user.rs]
+        rs_id = g.user.rs_id
     pesawat_id = request.args.get("pesawat_id", type=int)
     if pesawat_id and not rs_id:
         p = db.session.get(Pesawat, pesawat_id)
         rs_id = p.rs_id if p else None
     rs = db.session.get(RumahSakit, rs_id) if rs_id else None
     pesawat = db.session.get(Pesawat, pesawat_id) if pesawat_id else None
-    if pesawat and rs and pesawat.rs_id != rs.id:
+    if pesawat and (not rs or pesawat.rs_id != rs.id):
         pesawat = None
     uji_id = request.args.get("uji_id", type=int)
     uji = None
@@ -169,7 +188,7 @@ def api_hitung():
     """JSON: {uji_id, kv, mas, ffd, tebal, bsf?, mode?} -> hasil INAK/ESAK."""
     d = request.get_json(silent=True) or {}
     uji = db.session.get(UjiAkurasiTegangan, d.get("uji_id") or 0)
-    if uji is None:
+    if uji is None or not g.user.boleh_akses_rs(uji.pesawat.rs_id):
         return jsonify(error="uji_id tidak ditemukan"), 404
     try:
         model = uji.model(d.get("mode", k.MODE_TERKOREKSI))
@@ -183,6 +202,7 @@ def api_hitung():
 
 @bp.route("/api/rs/<int:rs_id>/pesawat")
 def api_pesawat(rs_id):
+    cek_akses_rs(rs_id)
     rs = db.get_or_404(RumahSakit, rs_id)
     return jsonify([dict(id=p.id, kode=p.kode, jenis=p.jenis, merek=p.merek,
                          uji=[dict(id=u.id, tanggal=u.tanggal.isoformat()) for u in p.uji]) for p in rs.pesawat])

@@ -11,14 +11,30 @@
 <nav class="navbar navbar-expand-md navbar-dark bg-primary-subtle-dark mb-4">
   <div class="container">
     <a class="navbar-brand fw-semibold" href="{{ url_for('main.index') }}">Audit Dosis DRL</a>
-    <div class="navbar-nav">
-      <a class="nav-link" href="{{ url_for('main.index') }}">Rumah Sakit</a>
+    {% if user %}
+    <div class="navbar-nav align-items-md-center">
+      <a class="nav-link" href="{{ url_for('main.index') }}">{{ 'Rumah Sakit' if user.is_admin else 'RS Saya' }}</a>
       <a class="nav-link" href="{{ url_for('main.kalkulator') }}">Kalkulator INAK/ESAK</a>
+      {% if user.is_admin %}
       <a class="nav-link" href="{{ url_for('main.unduh_template') }}">Form Excel kosong</a>
+      <a class="nav-link" href="{{ url_for('auth.kelola_akun') }}">Kelola akun</a>
+      {% endif %}
+      <div class="dropdown">
+        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">{{ user.username }}</a>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item" href="{{ url_for('auth.ganti_password') }}">Ganti password</a></li>
+          <li><form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="dropdown-item">Keluar</button></form></li>
+        </ul>
+      </div>
     </div>
+    {% endif %}
   </div>
 </nav>
 <main class="container pb-5">
+  {% if admin_default %}<div class="alert alert-danger">Akun admin masih memakai password bawaan.
+    <a href="{{ url_for('auth.ganti_password') }}">Ganti sekarang</a> sebelum alamat ini dibagikan.</div>{% endif %}
   {% with pesan = get_flashed_messages(with_categories=true) %}
     {% for kat, m in pesan %}<div class="alert alert-{{ kat }}">{{ m }}</div>{% endfor %}
   {% endwith %}

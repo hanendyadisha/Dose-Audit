@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Masuk{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-sm-8 col-md-5 col-lg-4">
+  <div class="card mt-4"><div class="card-body p-4">
+    <h1 class="h5 mb-3">Masuk ke platform audit DRL</h1>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="form-label small">Username</label>
+      <input name="username" class="form-control mb-3" autocomplete="username" autofocus required>
+      <label class="form-label small">Password</label>
+      <input name="password" type="password" class="form-control mb-3" autocomplete="current-password" required>
+      <button class="btn btn-primary w-100">Masuk</button>
+    </form>
+    <p class="small text-muted mt-3 mb-0">Username RS adalah kode RS (mis. RS-001). Password diberikan oleh admin grup.</p>
+  </div></div>
+</div></div>
+{% endblock %}

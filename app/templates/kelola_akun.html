@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Kelola akun RS{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <h1 class="h4 mb-0 me-auto">Kelola akun rumah sakit</h1>
+  <form method="post" action="{{ url_for('auth.buat_akun') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="rs_id" value="semua">
+    <button class="btn btn-primary">Buat akun untuk semua RS yang belum punya</button>
+  </form>
+</div>
+
+{% if kredensial %}
+<div class="alert alert-warning">
+  <h2 class="h6">Password baru — hanya ditampilkan sekali</h2>
+  <p class="small mb-2">Salin atau unduh sekarang, lalu kirim ke masing-masing RS lewat jalur pribadi. Platform hanya
+    menyimpan versi terenkripsi, jadi password ini tidak bisa dilihat lagi.</p>
+  <a class="btn btn-sm btn-dark mb-2" href="{{ url_for('auth.unduh_kredensial') }}">Unduh akun_rs.csv</a>
+  <table class="table table-sm bg-white mb-0 small">
+    <thead><tr><th>Username</th><th>Rumah sakit</th><th>Password</th></tr></thead>
+    <tbody>{% for kode, nama, pw in kredensial %}
+      <tr><td class="font-monospace">{{ kode }}</td><td>{{ nama }}</td><td class="font-monospace">{{ pw }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</div>
+{% endif %}
+
+<table class="table align-middle bg-white small">
+  <thead class="table-light"><tr><th>Kode</th><th>Rumah sakit</th><th>Akun</th><th>Login terakhir (UTC)</th><th></th></tr></thead>
+  <tbody>
+  {% for r in daftar_rs %}{% set a = akun.get(r.id) %}
+    <tr>
+      <td class="font-monospace">{{ r.kode }}</td><td>{{ r.nama }}</td>
+      <td>{% if a %}{{ 'Aktif' if a.aktif else 'Nonaktif' }}{% else %}<span class="text-muted">belum ada</span>{% endif %}</td>
+      <td>{{ a.login_terakhir.strftime('%d/%m/%Y %H:%M') if a and a.login_terakhir else '-' }}</td>
+      <td class="text-end text-nowrap">
+        <form method="post" action="{{ url_for('auth.buat_akun') }}" class="d-inline"
+              {% if a %}onsubmit="return confirm('Buat password baru untuk {{ r.kode }}? Password lama tidak berlaku lagi.')"{% endif %}>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="rs_id" value="{{ r.id }}"><input type="hidden" name="reset" value="1">
+          <button class="btn btn-sm btn-outline-primary">{{ 'Reset password' if a else 'Buat akun' }}</button>
+        </form>
+        {% if a %}
+        <form method="post" action="{{ url_for('auth.ubah_status', uid=a.id) }}" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-sm btn-outline-secondary">{{ 'Nonaktifkan' if a.aktif else 'Aktifkan' }}</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -125,3 +125,23 @@ class RiwayatUpload(db.Model):
     ringkasan = db.Column(db.Text)
 
     rs = db.relationship("RumahSakit")
+
+
+class Pengguna(db.Model):
+    """Akun login. peran 'admin' melihat semua RS; peran 'rs' hanya RS miliknya."""
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(50), unique=True, nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
+    peran = db.Column(db.String(10), nullable=False, default="rs")
+    rs_id = db.Column(db.Integer, db.ForeignKey("rumah_sakit.id"))
+    aktif = db.Column(db.Boolean, default=True, nullable=False)
+    login_terakhir = db.Column(db.DateTime)
+
+    rs = db.relationship("RumahSakit")
+
+    @property
+    def is_admin(self):
+        return self.peran == "admin"
+
+    def boleh_akses_rs(self, rs_id):
+        return self.is_admin or (self.rs_id is not None and self.rs_id == rs_id)

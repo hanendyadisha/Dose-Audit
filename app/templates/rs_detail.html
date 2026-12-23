@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ rs.kode }}{% endblock %}
 {% block content %}
-<nav class="small mb-2"><a href="{{ url_for('main.index') }}">Rumah sakit</a> / {{ rs.kode }}</nav>
+{% if user.is_admin %}<nav class="small mb-2"><a href="{{ url_for('main.index') }}">Rumah sakit</a> / {{ rs.kode }}</nav>{% endif %}
 <h1 class="h4">{{ rs.nama }} <span class="text-muted fs-6 font-monospace">{{ rs.kode }}</span></h1>
 <p class="text-muted">{{ rs.kota or '' }}{% if rs.tipe %} · Tipe {{ rs.tipe }}{% endif %}</p>
 
@@ -15,6 +15,7 @@
   <div class="col-md-6"><div class="card h-100"><div class="card-body">
     <h2 class="h6">Langkah 3 · Unggah form yang sudah diisi</h2>
     <form method="post" enctype="multipart/form-data" action="{{ url_for('main.upload_rs', rs_id=rs.id) }}" class="d-flex gap-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <input type="file" name="file" accept=".xlsx" class="form-control" required>
       <button class="btn btn-primary">Unggah</button>
     </form>

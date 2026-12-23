@@ -4,9 +4,22 @@ Platform web untuk mengumpulkan data pesawat sinar-X dan hasil uji akurasi tegan
 
 ![Detail pesawat](docs/detail-pesawat.png)
 
+## Deploy ke internet
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/hanendyadisha/Dose-Audit)
+
+Klik tombol di atas, masuk dengan akun GitHub, lalu **Apply**. Render membuat web service dan database PostgreSQL dari `render.yaml`. Password admin awal ada di tab **Environment** (`ADMIN_PASSWORD`). Panduan lengkap, termasuk PythonAnywhere dan server sendiri, ada di [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## Akun dan hak akses
+
+- `admin` melihat semua RS, membuat akun RS, dan bisa mengunggah atas nama RS mana pun.
+- Akun RS memakai kode RS sebagai username (mis. `RS-001`) dan hanya bisa melihat serta mengunggah data RS-nya sendiri.
+- Admin membuat akun lewat menu **Kelola akun** → **Buat akun untuk semua RS**. Password hanya ditampilkan sekali dan bisa diunduh sebagai CSV untuk dibagikan.
+- Saat dijalankan lokal tanpa `ADMIN_PASSWORD`, password admin bawaan adalah `admin` dan platform menampilkan peringatan sampai password diganti.
+
 ## Alur kerja
 
-1. **Pilih rumah sakit** di halaman utama (41 RS dimuat dari `data/rumah_sakit.csv`).
+1. **Masuk** dengan akun admin atau akun RS, lalu **pilih rumah sakit** di halaman utama (41 RS dimuat dari `data/rumah_sakit.csv`).
 2. **Unduh form Excel** dari halaman RS. Form otomatis terisi kode RS dan daftar pesawat yang sudah terdaftar.
 3. **Isi form**:
    - sheet `Pesawat` — identitas pesawat sinar-X (kode, jenis, merek, no. seri tabung, izin, tanggal uji kesesuaian, filtrasi);
@@ -42,6 +55,7 @@ Nilai yang dapat diubah lewat variabel lingkungan:
 | `BSF_DEFAULT` | `1.35` | faktor hambur balik bawaan |
 | `DATABASE_URL` | SQLite di `instance/` | contoh PostgreSQL: `postgresql+psycopg://user:pass@host/drl` |
 | `SECRET_KEY` | — | wajib diganti di server produksi |
+| `ADMIN_PASSWORD` | `admin` | password awal akun admin |
 | `NAMA_GRUP` | `Grup Rumah Sakit` | nama yang tampil di judul halaman |
 
 ## Menjalankan secara lokal
@@ -52,7 +66,7 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 
 flask --app wsgi demo              # opsional: data contoh di RS-001
-flask --app wsgi run --debug       # buka http://127.0.0.1:5000
+flask --app wsgi run --debug       # buka http://127.0.0.1:5000, masuk: admin / admin
 ```
 
 Tes otomatis:
@@ -105,6 +119,7 @@ app/
   layanan.py       impor ke database, seed RS, data demo
   models.py        RumahSakit, Pesawat, UjiAkurasiTegangan, TitikUkur, RiwayatUpload
   routes.py        halaman web dan API
+  auth.py          login, CSRF, akun RS
   templates/       tampilan (Bootstrap 5, Chart.js)
 data/rumah_sakit.csv
 tests/
@@ -119,7 +134,8 @@ GET  /api/rs/<id>/pesawat
 
 ## Rencana pengembangan
 
-- [ ] Login per rumah sakit dan peran (admin grup, fisikawan medik RS, pengamat).
+- [x] Login per rumah sakit (admin grup dan akun RS).
+- [ ] Peran tambahan (pengamat/read-only) dan beberapa akun per RS.
 - [ ] Sheet `Data_Pasien` untuk survei dosis per jenis pemeriksaan (umur, jenis kelamin, berat, tebal, kV, mAs, FFD), dihitung otomatis memakai model output pesawat.
 - [ ] Perhitungan DRL grup: median per RS, persentil ke-75 antar-RS per pemeriksaan, perbandingan dengan DRL nasional.
 - [ ] BSF berdasarkan HVL dan ukuran lapangan (tabel IAEA TRS 457) sebagai pengganti nilai tetap 1,35.

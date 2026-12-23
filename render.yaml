@@ -1,0 +1,34 @@
+# Blueprint Render: satu web service Flask + satu database PostgreSQL.
+# Deploy: https://render.com/deploy?repo=https://github.com/hanendyadisha/Dose-Audit
+services:
+  - type: web
+    name: dose-audit
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --preload -w 2 -b 0.0.0.0:$PORT wsgi:app
+    healthCheckPath: /sehat
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        generateValue: true          # lihat nilainya di tab Environment, lalu ganti setelah login
+      - key: DATA_DEMO
+        value: "1"                   # isi pesawat demo di RS-001; hapus variabel ini setelah uji coba
+      - key: NAMA_GRUP
+        value: Grup Rumah Sakit
+      - key: DATABASE_URL
+        fromDatabase:
+          name: dose-audit-db
+          property: connectionString
+
+databases:
+  - name: dose-audit-db
+    plan: free
+    region: singapore
+    databaseName: drl
+    user: drl
