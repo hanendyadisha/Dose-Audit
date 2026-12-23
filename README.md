@@ -6,6 +6,29 @@ Platform web untuk mengumpulkan data pesawat sinar-X dan hasil uji akurasi tegan
 
 ## Deploy ke internet
 
+Ada dua versi di repo ini:
+
+| | Versi statis (`frontend/`) | Versi server (`app/`) |
+|---|---|---|
+| Teknologi | HTML, CSS, JavaScript murni | Python Flask + database |
+| Hosting | **GitHub Pages** (gratis) | Render, PythonAnywhere, server sendiri |
+| Penyimpanan data | browser masing-masing perangkat (localStorage) | database terpusat |
+| Login per RS | tidak ada | ada |
+| Cocok untuk | kalkulator, validasi form, uji coba, dipakai per RS | pengumpulan data 41 RS di satu tempat |
+
+### Versi statis di GitHub Pages
+
+1. Buka **Settings → Pages** di repo ini.
+2. Pada *Build and deployment → Source*, pilih **GitHub Actions**.
+3. Buka tab **Actions → Deploy frontend ke GitHub Pages → Run workflow** (atau push perubahan apa saja).
+4. Setelah centang hijau, situs dapat dibuka di **https://hanendyadisha.github.io/Dose-Audit/**
+
+Workflow `.github/workflows/pages.yml` membangun ulang daftar RS (`frontend/data/rumah_sakit.json`) dan form Excel
+(`frontend/assets/Form_DRL_Kosong.xlsx`) dari `data/rumah_sakit.csv`, lalu menerbitkan folder `frontend/`.
+Seluruh pembacaan Excel dan perhitungan berjalan di browser; perhitungannya diuji identik dengan versi Python.
+
+### Versi server
+
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/hanendyadisha/Dose-Audit)
 
 Klik tombol di atas, masuk dengan akun GitHub, lalu **Apply**. Render membuat web service dan database PostgreSQL dari `render.yaml`. Password admin awal ada di tab **Environment** (`ADMIN_PASSWORD`). Panduan lengkap, termasuk PythonAnywhere dan server sendiri, ada di [docs/DEPLOY.md](docs/DEPLOY.md).
@@ -113,6 +136,13 @@ Sel kuning adalah input. Baris berawalan `CONTOH` tidak diimpor. Satu sesi uji d
 ## Struktur kode
 
 ```
+frontend/          versi statis untuk GitHub Pages
+  index.html
+  css/style.css
+  js/kalkulasi.js  perhitungan (padanan app/kalkulasi.py)
+  js/excel.js      pembaca form Excel (SheetJS)
+  js/store.js      penyimpanan localStorage, cadangan JSON
+  js/app.js        halaman dan navigasi
 app/
   kalkulasi.py     perhitungan murni (deviasi, fit, INAK, ESAK), tanpa Flask
   excel_form.py    pembuatan template dan pembacaan form Excel

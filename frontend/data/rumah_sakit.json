@@ -1,0 +1,261 @@
+{
+ "rumah_sakit": [
+  {
+   "kode": "RS-001",
+   "nama": "Rumah Sakit Grup 01",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-002",
+   "nama": "Rumah Sakit Grup 02",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-003",
+   "nama": "Rumah Sakit Grup 03",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-004",
+   "nama": "Rumah Sakit Grup 04",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-005",
+   "nama": "Rumah Sakit Grup 05",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-006",
+   "nama": "Rumah Sakit Grup 06",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-007",
+   "nama": "Rumah Sakit Grup 07",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-008",
+   "nama": "Rumah Sakit Grup 08",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-009",
+   "nama": "Rumah Sakit Grup 09",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-010",
+   "nama": "Rumah Sakit Grup 10",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-011",
+   "nama": "Rumah Sakit Grup 11",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-012",
+   "nama": "Rumah Sakit Grup 12",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-013",
+   "nama": "Rumah Sakit Grup 13",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-014",
+   "nama": "Rumah Sakit Grup 14",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-015",
+   "nama": "Rumah Sakit Grup 15",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-016",
+   "nama": "Rumah Sakit Grup 16",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-017",
+   "nama": "Rumah Sakit Grup 17",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-018",
+   "nama": "Rumah Sakit Grup 18",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-019",
+   "nama": "Rumah Sakit Grup 19",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-020",
+   "nama": "Rumah Sakit Grup 20",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-021",
+   "nama": "Rumah Sakit Grup 21",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-022",
+   "nama": "Rumah Sakit Grup 22",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-023",
+   "nama": "Rumah Sakit Grup 23",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-024",
+   "nama": "Rumah Sakit Grup 24",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-025",
+   "nama": "Rumah Sakit Grup 25",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-026",
+   "nama": "Rumah Sakit Grup 26",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-027",
+   "nama": "Rumah Sakit Grup 27",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-028",
+   "nama": "Rumah Sakit Grup 28",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-029",
+   "nama": "Rumah Sakit Grup 29",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-030",
+   "nama": "Rumah Sakit Grup 30",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-031",
+   "nama": "Rumah Sakit Grup 31",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-032",
+   "nama": "Rumah Sakit Grup 32",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-033",
+   "nama": "Rumah Sakit Grup 33",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-034",
+   "nama": "Rumah Sakit Grup 34",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-035",
+   "nama": "Rumah Sakit Grup 35",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-036",
+   "nama": "Rumah Sakit Grup 36",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-037",
+   "nama": "Rumah Sakit Grup 37",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-038",
+   "nama": "Rumah Sakit Grup 38",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-039",
+   "nama": "Rumah Sakit Grup 39",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-040",
+   "nama": "Rumah Sakit Grup 40",
+   "kota": "",
+   "tipe": ""
+  },
+  {
+   "kode": "RS-041",
+   "nama": "Rumah Sakit Grup 41",
+   "kota": "",
+   "tipe": ""
+  }
+ ],
+ "jenis_pesawat": [
+  "Radiografi Umum Terpasang Tetap",
+  "Radiografi Umum Mobile",
+  "Radiografi Umum Portabel",
+  "Fluoroskopi",
+  "Mamografi",
+  "Gigi Intraoral",
+  "Gigi Panoramik",
+  "Gigi Cephalometrik",
+  "CT-Scan"
+ ]
+}

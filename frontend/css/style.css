@@ -1,0 +1,8 @@
+body { background: #f5f7fa; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+.bg-drl { background: #1f4e78; }
+.navbar .nav-link.active { color: #fff; font-weight: 600; }
+.card { border: 1px solid #e3e7ed; }
+.stat .card-body { padding: .9rem 1rem; }
+.table { border: 1px solid #e3e7ed; }
+.hasil-angka { font-size: 1.9rem; font-weight: 600; line-height: 1.1; }
+.chart-box { position: relative; height: 300px; }

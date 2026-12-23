@@ -1,6 +1,20 @@
 # Panduan deploy
 
-Platform ini butuh server Python dan database. Ada tiga pilihan yang sudah disiapkan di repo.
+## 0. GitHub Pages (versi statis, tanpa server)
+
+Folder `frontend/` berisi versi HTML/CSS/JS yang bisa diterbitkan langsung oleh GitHub.
+
+1. Repo → **Settings → Pages** → *Source*: **GitHub Actions**.
+2. Repo → **Actions** → **Deploy frontend ke GitHub Pages** → **Run workflow**.
+3. Buka `https://hanendyadisha.github.io/Dose-Audit/`.
+
+Data yang diunggah tersimpan di browser perangkat masing-masing, tidak terkumpul di satu tempat. Menu
+**Data & cadangan** menyediakan ekspor/impor JSON untuk memindahkan data. Bila data 41 RS harus terpusat,
+pakai versi server di bawah.
+
+---
+
+Versi server butuh Python dan database. Ada tiga pilihan yang sudah disiapkan di repo.
 
 | Pilihan | Alamat yang didapat | Data tersimpan permanen? | Catatan |
 |---|---|---|---|
