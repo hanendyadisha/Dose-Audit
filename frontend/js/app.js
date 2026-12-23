@@ -19,8 +19,20 @@ const enc = encodeURIComponent;
 function deviasiMaks(u) { return Math.max(...u.titik.map(t => K.deviasiKv(t.kvSet, t.kvUkur))); }
 function lencana(u) {
   const d = deviasiMaks(u);
-  return `${angka(d, 1)}% ${d <= K.BATAS_KV ? '<span class="badge text-bg-success">Lolos</span>' : '<span class="badge text-bg-danger">Tidak lolos</span>'}`;
+  return `${angka(d, 1)}% ${d <= K.BATAS_KV ? '<span class="pill pill-lolos">Lolos</span>' : '<span class="pill pill-gagal">Tidak lolos</span>'}`;
 }
+// status RS dari uji terakhir tiap pesawat
+function statusRs(kode) {
+  const daftar = S.pesawatRs(data, kode);
+  const terakhir = daftar.map(p => S.ujiPesawat(data, kode, p.kode)[0]).filter(Boolean);
+  const gagal = terakhir.filter(u => deviasiMaks(u) > K.BATAS_KV).length;
+  const tglTerakhir = terakhir.map(u => u.tanggal).sort().pop() || null;
+  let status = "belum";
+  if (terakhir.length) status = gagal ? "gagal" : "lolos";
+  return { pesawat: daftar.length, gagal, tglTerakhir, status };
+}
+const PILL = { lolos: '<span class="pill pill-lolos">Lolos</span>', gagal: '<span class="pill pill-gagal">Tidak lolos</span>',
+  belum: '<span class="pill pill-netral">Belum ada uji</span>' };
 function hapusGrafik() { grafik.forEach(c => c.destroy()); grafik = []; }
 function unduh(blob, nama) {
   const a = document.createElement("a");
@@ -29,33 +41,78 @@ function unduh(blob, nama) {
 }
 
 // ------------------------------------------------------------------ halaman: pilih RS
+let filterRs = "semua";
 function halamanIndex() {
-  const jmlPesawat = kode => Object.keys(data.pesawat[kode] || {}).length;
-  const rsTerisi = REF.rumah_sakit.filter(r => jmlPesawat(r.kode) > 0).length;
-  const totPesawat = Object.values(data.pesawat).reduce((s, p) => s + Object.keys(p).length, 0);
-  const kartu = [["Rumah sakit", REF.rumah_sakit.length], ["RS sudah input pesawat", rsTerisi],
-    ["Pesawat terdaftar", totPesawat], ["Sesi uji akurasi tegangan", data.uji.length]];
+  const st = Object.fromEntries(REF.rumah_sakit.map(r => [r.kode, statusRs(r.kode)]));
+  const nilai = Object.values(st);
+  const rsTerisi = nilai.filter(x => x.pesawat > 0).length;
+  const totPesawat = nilai.reduce((a, x) => a + x.pesawat, 0);
+  const perluTl = nilai.reduce((a, x) => a + x.gagal, 0);
+  const persen = REF.rumah_sakit.length ? Math.round(rsTerisi / REF.rumah_sakit.length * 100) : 0;
+  const kartu = [
+    ["Rumah sakit", REF.rumah_sakit.length, "Seluruh RS dalam grup"],
+    ["RS sudah input", rsTerisi, `${persen}% dari total RS`],
+    ["Pesawat terdaftar", totPesawat, `${data.uji.length} sesi uji akurasi tegangan`],
+    ["Perlu tindak lanjut", perluTl, "Pesawat dengan deviasi kV > 10%"],
+  ];
+  const filter = [["semua", "Semua"], ["lolos", "Lolos"], ["perhatian", "Perlu perhatian"]];
   el.innerHTML = `
-    <div class="row g-3 mb-4">${kartu.map(([l, n]) => `
-      <div class="col-6 col-md-3"><div class="card stat"><div class="card-body">
-        <div class="text-muted small">${l}</div><div class="fs-3 fw-semibold">${n}</div></div></div></div>`).join("")}
+    <div class="d-flex flex-wrap align-items-end gap-3 mb-4">
+      <div style="flex: 1 1 320px">
+        <p class="alis">Langkah 1</p>
+        <h1 class="judul">Pilih rumah sakit</h1>
+        <p class="sub">Pantau data pesawat sinar-X dan hasil uji akurasi tegangan di ${REF.rumah_sakit.length} rumah sakit grup.</p>
+      </div>
+      <label class="cari">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6E74" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="sr">Cari rumah sakit</span>
+        <input id="cari" placeholder="Cari kode, nama, atau kota…">
+      </label>
     </div>
-    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-      <h1 class="h4 mb-0 me-auto">Langkah 1 · Pilih rumah sakit</h1>
-      <input id="cari" class="form-control" style="max-width:320px" placeholder="Cari kode, nama, atau kota…">
+    <div class="statistik mb-4">${kartu.map(([l, n, c]) => `
+      <div class="card stat"><span class="stat-label">${l}</span><span class="stat-nilai">${n}</span><span class="stat-catatan">${c}</span></div>`).join("")}
     </div>
-    <div class="table-responsive"><table class="table table-hover align-middle bg-white" id="tabel-rs">
-      <thead class="table-light"><tr><th>Kode</th><th>Nama rumah sakit</th><th>Kota</th><th>Tipe</th>
-        <th class="text-end">Pesawat</th><th></th></tr></thead>
-      <tbody>${REF.rumah_sakit.map(r => `
-        <tr><td class="font-monospace">${esc(r.kode)}</td><td>${esc(r.nama)}</td><td>${esc(r.kota || "-")}</td>
-        <td>${esc(r.tipe || "-")}</td><td class="text-end">${jmlPesawat(r.kode)}</td>
-        <td class="text-end"><a class="btn btn-sm btn-primary" href="#/rs/${enc(r.kode)}">Pilih</a></td></tr>`).join("")}
-      </tbody></table></div>`;
-  document.getElementById("cari").addEventListener("input", e => {
-    const q = e.target.value.toLowerCase();
-    el.querySelectorAll("#tabel-rs tbody tr").forEach(tr => { tr.style.display = tr.textContent.toLowerCase().includes(q) ? "" : "none"; });
-  });
+    <section class="panel">
+      <div class="panel-kepala">
+        <h2>Daftar rumah sakit</h2>
+        ${filter.map(([id, l]) => `<button type="button" class="chip" data-filter="${id}" aria-pressed="${filterRs === id}">${l}</button>`).join("")}
+      </div>
+      <div class="table-responsive">
+        <table class="tabel" id="tabel-rs">
+          <thead><tr><th>Kode</th><th>Rumah sakit</th><th>Pesawat</th><th>Uji terakhir</th><th>Status akurasi kV</th><th><span class="sr">Aksi</span></th></tr></thead>
+          <tbody>${REF.rumah_sakit.map(r => { const x = st[r.kode]; return `
+            <tr data-status="${x.status}">
+              <td class="kode">${esc(r.kode)}</td>
+              <td><div class="fw-semibold">${esc(r.nama)}</div>${r.kota ? `<div class="kecil">${esc(r.kota)}</div>` : ""}</td>
+              <td class="fw-semibold">${x.pesawat}</td>
+              <td>${tgl(x.tglTerakhir)}</td>
+              <td>${PILL[x.status]}</td>
+              <td class="text-end"><a class="btn-pilih" href="#/rs/${enc(r.kode)}">Pilih</a></td>
+            </tr>`; }).join("")}
+          </tbody>
+        </table>
+        <p class="kosong d-none" id="tanpa-hasil">Tidak ada rumah sakit yang cocok.</p>
+      </div>
+    </section>`;
+  const terapkan = () => {
+    const q = document.getElementById("cari").value.toLowerCase();
+    let tampil = 0;
+    el.querySelectorAll("#tabel-rs tbody tr").forEach(tr => {
+      const s = tr.dataset.status;
+      const cocokFilter = filterRs === "semua" || (filterRs === "lolos" ? s === "lolos" : s !== "lolos");
+      const ok = cocokFilter && tr.textContent.toLowerCase().includes(q);
+      tr.style.display = ok ? "" : "none";
+      if (ok) tampil++;
+    });
+    document.getElementById("tanpa-hasil").classList.toggle("d-none", tampil > 0);
+  };
+  document.getElementById("cari").addEventListener("input", terapkan);
+  el.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => {
+    filterRs = b.dataset.filter;
+    el.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c === b)));
+    terapkan();
+  }));
+  terapkan();
 }
 
 // ------------------------------------------------------------------ halaman: RS
@@ -66,8 +123,9 @@ function halamanRs(kode, hasilUnggah) {
   const riwayat = data.riwayat.filter(x => x.rs === kode).slice(0, 10);
   el.innerHTML = `
     <nav class="small mb-2"><a href="#/">Rumah sakit</a> / ${esc(kode)}</nav>
-    <h1 class="h4">${esc(rs.nama)} <span class="text-muted fs-6 font-monospace">${esc(kode)}</span></h1>
-    <p class="text-muted">${esc(rs.kota || "")}${rs.tipe ? " · Tipe " + esc(rs.tipe) : ""}</p>
+    <p class="alis">${esc(kode)}</p>
+    <h1 class="judul">${esc(rs.nama)}</h1>
+    <p class="sub mb-4">${esc(rs.kota || "")}${rs.tipe ? " · Tipe " + esc(rs.tipe) : ""}${(rs.kota || rs.tipe) ? " · " : ""}${PILL[statusRs(kode).status]}</p>
     ${hasilUnggah || ""}
     <div class="row g-3 mb-4">
       <div class="col-md-6"><div class="card h-100"><div class="card-body">
@@ -83,22 +141,22 @@ function halamanRs(kode, hasilUnggah) {
         <p class="small text-muted mt-2 mb-0">File dibaca langsung di browser ini. Bila ada kesalahan, tidak ada data yang disimpan.</p>
       </div></div></div>
     </div>
-    <h2 class="h5">Pesawat sinar-X</h2>
-    ${daftar.length ? `<div class="table-responsive"><table class="table align-middle bg-white">
-      <thead class="table-light"><tr><th>Kode</th><th>Jenis</th><th>Merek / Model</th><th>Ruangan</th><th>Status</th>
-        <th>Uji akurasi kV terakhir</th><th class="text-end">Deviasi maks</th><th></th></tr></thead><tbody>
+    <h2 class="h5 mb-3">Pesawat sinar-X</h2>
+    ${daftar.length ? `<section class="panel"><div class="table-responsive"><table class="tabel">
+      <thead><tr><th>Kode</th><th>Jenis</th><th>Merek / Model</th><th>Ruangan</th><th>Status</th>
+        <th>Uji kV terakhir</th><th>Deviasi maks</th><th><span class="sr">Aksi</span></th></tr></thead><tbody>
       ${daftar.map(p => { const u = S.ujiPesawat(data, kode, p.kode)[0]; return `
-        <tr><td class="font-monospace">${esc(p.kode)}</td><td>${esc(p.jenis)}</td><td>${esc(p.merek)} ${esc(p.model || "")}</td>
+        <tr><td class="kode text-nowrap">${esc(p.kode)}</td><td>${esc(p.jenis)}</td><td>${esc(p.merek)} ${esc(p.model || "")}</td>
         <td>${esc(p.ruangan || "-")}</td><td>${esc(p.status)}</td><td>${u ? tgl(u.tanggal) : "belum ada"}</td>
-        <td class="text-end">${u ? lencana(u) : "-"}</td>
+        <td class="text-nowrap">${u ? lencana(u) : PILL.belum}</td>
         <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-secondary" href="#/pesawat/${enc(kode)}/${enc(p.kode)}">Detail</a>
           ${u ? `<a class="btn btn-sm btn-primary" href="#/kalkulator?rs=${enc(kode)}&p=${enc(p.kode)}">Kalkulator</a>` : ""}</td></tr>`; }).join("")}
-      </tbody></table></div>`
+      </tbody></table></div></section>`
     : `<div class="alert alert-light border">Belum ada pesawat. Unduh form, isi sheet Pesawat, lalu unggah kembali.</div>`}
     <h2 class="h6 mt-4">Riwayat unggahan di browser ini</h2>
     <ul class="small list-unstyled">${riwayat.length ? riwayat.map(x => `
       <li>${new Date(x.waktu).toLocaleString("id-ID")} · ${esc(x.file)} · ${esc(x.pengisi || "-")} ·
-      <span class="badge ${x.status === "BERHASIL" ? "text-bg-success" : "text-bg-danger"}">${x.status}</span></li>`).join("")
+      <span class="pill ${x.status === "BERHASIL" ? "pill-lolos" : "pill-gagal"}">${x.status === "BERHASIL" ? "Berhasil" : "Ditolak"}</span></li>`).join("")
       : '<li class="text-muted">Belum ada.</li>'}</ul>`;
 
   document.getElementById("unggah").addEventListener("click", async () => {
@@ -133,7 +191,8 @@ function halamanPesawat(rsKode, kode, ujiId) {
   const baris = (l, v) => `<dt class="col-6">${l}</dt><dd class="col-6">${v}</dd>`;
   el.innerHTML = `
     <nav class="small mb-2"><a href="#/">Rumah sakit</a> / <a href="#/rs/${enc(rsKode)}">${esc(rsKode)}</a> / ${esc(kode)}</nav>
-    <h1 class="h4">${esc(kode)} <span class="fs-6 text-muted">${esc(p.jenis)}</span></h1>
+    <p class="alis">${esc(p.jenis)}</p>
+    <h1 class="judul mb-4">${esc(kode)}</h1>
     <div class="row g-3 mb-3">
       <div class="col-lg-4"><div class="card h-100"><div class="card-body small"><h2 class="h6">Identitas pesawat</h2>
         <dl class="row mb-0">${baris("Merek / model", esc(p.merek) + " " + esc(p.model || ""))}${baris("No. seri tabung", esc(p.noSeriTabung || "-"))}
@@ -179,12 +238,12 @@ function halamanPesawat(rsKode, kode, ujiId) {
     const f = model.fitOutput;
     const kurva = Array.from({ length: 41 }, (_, i) => { const x = f.xMin + (f.xMax - f.xMin) * i / 40; return { x, y: f.f(x) }; });
     grafik.push(new Chart(document.getElementById("gKv"), { type: "scatter", data: { datasets: [
-      { label: "Titik ukur", data: uji.titik.map(t => ({ x: t.kvSet, y: t.kvUkur })), backgroundColor: "#1f4e78", pointRadius: 5 },
+      { label: "Titik ukur", data: uji.titik.map(t => ({ x: t.kvSet, y: t.kvUkur })), backgroundColor: "#0E7C7B", pointRadius: 5 },
       { label: "Ideal (kV ukur = kV set)", type: "line", data: [{ x: Math.min(...kvs), y: Math.min(...kvs) }, { x: Math.max(...kvs), y: Math.max(...kvs) }],
         borderColor: "#9aa5b1", borderDash: [5, 4], pointRadius: 0 }] }, options: { maintainAspectRatio: false, scales: sumbu("kV set", "kV ukur") } }));
     grafik.push(new Chart(document.getElementById("gOut"), { type: "scatter", data: { datasets: [
-      { label: "Output terukur", data: uji.titik.map(t => ({ x: t.kvUkur, y: K.output100(t.dosisUgy, t.mas, t.fddCm) })), backgroundColor: "#1f4e78", pointRadius: 5 },
-      { label: "Fit a·kV^b", type: "line", data: kurva, borderColor: "#c0504d", pointRadius: 0, borderWidth: 2 }] },
+      { label: "Output terukur", data: uji.titik.map(t => ({ x: t.kvUkur, y: K.output100(t.dosisUgy, t.mas, t.fddCm) })), backgroundColor: "#0E7C7B", pointRadius: 5 },
+      { label: "Fit a·kV^b", type: "line", data: kurva, borderColor: "#C2410C", pointRadius: 0, borderWidth: 2 }] },
       options: { maintainAspectRatio: false, scales: sumbu("kV aktual", "µGy/mAs @100 cm") } }));
   }
 }
@@ -206,7 +265,9 @@ function halamanKalkulator(q) {
   }
   const v = x => x === null ? "" : x;
   el.innerHTML = `
-    <h1 class="h4 mb-3">Kalkulator INAK dan ESAK</h1>
+    <p class="alis">Langkah 4</p>
+    <h1 class="judul">Kalkulator INAK dan ESAK</h1>
+    <p class="sub mb-4">Pilih pesawat dan data uji akurasi tegangannya, lalu masukkan faktor eksposi pemeriksaan.</p>
     <form id="fk" class="card mb-3"><div class="card-body"><div class="row g-3">
       <div class="col-md-4"><label class="form-label small">Rumah sakit</label><select name="rs" class="form-select">
         <option value="">Pilih rumah sakit…</option>${REF.rumah_sakit.map(r => `<option value="${esc(r.kode)}" ${r.kode === rs ? "selected" : ""}>${esc(r.kode)} · ${esc(r.nama)}</option>`).join("")}</select></div>
@@ -257,7 +318,7 @@ function halamanKalkulator(q) {
 // ------------------------------------------------------------------ halaman: data & cadangan
 function halamanData() {
   el.innerHTML = `
-    <h1 class="h4 mb-3">Data di browser ini</h1>
+    <h1 class="judul mb-3">Data di browser ini</h1>
     <div class="alert alert-info small">Versi GitHub Pages menyimpan data di <b>browser perangkat ini</b> (localStorage). Data tidak
       terkirim ke server dan tidak tersinkron antar-komputer atau antar-RS. Gunakan cadangan JSON untuk memindahkan data,
       atau gunakan versi server (Flask) bila data 41 RS perlu terkumpul di satu tempat.</div>
@@ -292,7 +353,12 @@ function rute() {
   const [jalur, qs] = (location.hash.slice(1) || "/").split("?");
   const q = new URLSearchParams(qs || "");
   const b = jalur.split("/").filter(Boolean).map(decodeURIComponent);
-  document.querySelectorAll(".navbar .nav-link").forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#/" + (b[0] || "")));
+  const menuAktif = ["kalkulator", "data"].includes(b[0]) ? b[0] : "";
+  document.querySelectorAll(".menu a[data-menu]").forEach(a => {
+    const aktif = a.dataset.menu === menuAktif;
+    a.classList.toggle("aktif", aktif);
+    if (aktif) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
   if (!b.length) return halamanIndex();
   if (b[0] === "rs" && b[1]) return halamanRs(b[1]);
   if (b[0] === "pesawat" && b[2]) return halamanPesawat(b[1], b[2], q.get("u"));
